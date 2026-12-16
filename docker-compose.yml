@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: pregon-db
+    shm_size: 256mb
+    environment:
+      POSTGRES_DB: pregon
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_dev}
+      PREGON_OWNER_PASSWORD: ${PREGON_OWNER_PASSWORD:-pregon_owner_dev}
+      PREGON_APP_PASSWORD: ${PREGON_APP_PASSWORD:-pregon_app_dev}
+      TZ: UTC
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db:/db:ro
+      - pregon-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pregon"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pregon-data:
