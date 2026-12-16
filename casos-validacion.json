@@ -1,0 +1,63 @@
+{
+  "descripcion": "Vectores compartidos de validación del registro. Los consumen xUnit (RegistrarValidator) y Vitest (validar.ts). Cada caso parte de 'base' y reemplaza los campos de 'cambios' (null = campo ausente). 'soloServidor' marca reglas que necesitan la BD.",
+  "versionVigente": "PT-2026-03",
+  "hoyPorDefecto": "2026-12-15",
+  "base": {
+    "campana": "NAV-2026",
+    "nombreCompleto": "María Fernanda Ríos Gómez",
+    "correo": "mfrios@correo.com",
+    "celular": "3209988776",
+    "fechaNacimiento": "1994-08-21",
+    "finalidades": { "CONTACTO": true, "CORREO": false },
+    "versionPolitica": "PT-2026-03"
+  },
+  "casos": [
+    { "descripcion": "valido: base", "cambios": {}, "errores": [] },
+    { "descripcion": "valido: correo con espacios y mayúsculas (María)", "cambios": { "correo": "  MFRios@Correo.com " }, "errores": [] },
+    { "descripcion": "valido: ninguna finalidad otorgada (false explícito)", "cambios": { "finalidades": { "CONTACTO": false, "CORREO": false } }, "errores": [] },
+
+    { "descripcion": "Julián: cumple 18 el 2026-12-20, hoy es 2026-12-15", "cambios": { "fechaNacimiento": "2008-12-20" }, "errores": [ { "campo": "fechaNacimiento", "codigo": "MENOR_DE_EDAD" } ] },
+    { "descripcion": "cumple 18 exactamente hoy", "cambios": { "fechaNacimiento": "2008-12-15" }, "errores": [] },
+    { "descripcion": "29 de febrero: el 28 de febrero de un año no bisiesto aún no cumple", "hoy": "2026-02-28", "cambios": { "fechaNacimiento": "2008-02-29" }, "errores": [ { "campo": "fechaNacimiento", "codigo": "MENOR_DE_EDAD" } ] },
+    { "descripcion": "29 de febrero: cumple el 1 de marzo de un año no bisiesto", "hoy": "2026-03-01", "cambios": { "fechaNacimiento": "2008-02-29" }, "errores": [] },
+    { "descripcion": "fecha futura", "cambios": { "fechaNacimiento": "2027-01-01" }, "errores": [ { "campo": "fechaNacimiento", "codigo": "FECHA_FUTURA" } ] },
+    { "descripcion": "fecha con formato DD/MM/AAAA", "cambios": { "fechaNacimiento": "21/08/1994" }, "errores": [ { "campo": "fechaNacimiento", "codigo": "FORMATO" } ] },
+    { "descripcion": "fecha inexistente (30 de febrero)", "cambios": { "fechaNacimiento": "1994-02-30" }, "errores": [ { "campo": "fechaNacimiento", "codigo": "FORMATO" } ] },
+    { "descripcion": "fecha vacía", "cambios": { "fechaNacimiento": "" }, "errores": [ { "campo": "fechaNacimiento", "codigo": "REQUERIDO" } ] },
+    { "descripcion": "año 0000 no existe (no hay año cero)", "cambios": { "fechaNacimiento": "0000-06-15" }, "errores": [ { "campo": "fechaNacimiento", "codigo": "FORMATO" } ] },
+    { "descripcion": "año de cuatro cifras menor que 100 (0050) es una fecha válida pero fuera de rango, igual en ambas capas", "cambios": { "fechaNacimiento": "0050-01-01" }, "errores": [ { "campo": "fechaNacimiento", "codigo": "FUERA_DE_RANGO" } ] },
+    { "descripcion": "año 0001", "cambios": { "fechaNacimiento": "0001-01-01" }, "errores": [ { "campo": "fechaNacimiento", "codigo": "FUERA_DE_RANGO" } ] },
+    { "descripcion": "121 años cumplidos: fuera de rango", "cambios": { "fechaNacimiento": "1905-12-15" }, "errores": [ { "campo": "fechaNacimiento", "codigo": "FUERA_DE_RANGO" } ] },
+    { "descripcion": "120 años cumplidos: válido (el tope es 120)", "cambios": { "fechaNacimiento": "1906-12-15" }, "errores": [] },
+    { "descripcion": "120 años y 364 días: válido", "cambios": { "fechaNacimiento": "1905-12-16" }, "errores": [] },
+
+    { "descripcion": "Andrés: celular de 9 dígitos", "cambios": { "celular": "315778120" }, "errores": [ { "campo": "celular", "codigo": "FORMATO" } ] },
+    { "descripcion": "celular de 11 dígitos", "cambios": { "celular": "31577812034" }, "errores": [ { "campo": "celular", "codigo": "FORMATO" } ] },
+    { "descripcion": "celular que no empieza por 3", "cambios": { "celular": "2157781203" }, "errores": [ { "campo": "celular", "codigo": "FORMATO" } ] },
+    { "descripcion": "celular con espacios", "cambios": { "celular": "315 778 1203" }, "errores": [ { "campo": "celular", "codigo": "FORMATO" } ] },
+    { "descripcion": "celular con dígitos arábigos", "cambios": { "celular": "٣١٥٧٧٨١٢٠٣" }, "errores": [ { "campo": "celular", "codigo": "FORMATO" } ] },
+    { "descripcion": "celular ausente", "cambios": { "celular": null }, "errores": [ { "campo": "celular", "codigo": "REQUERIDO" } ] },
+
+    { "descripcion": "versión anterior de la política", "cambios": { "versionPolitica": "PT-2025-01" }, "errores": [ { "campo": "versionPolitica", "codigo": "VERSION_NO_VIGENTE" } ] },
+    { "descripcion": "versión ausente", "cambios": { "versionPolitica": null }, "errores": [ { "campo": "versionPolitica", "codigo": "REQUERIDO" } ] },
+
+    { "descripcion": "correo sin arroba", "cambios": { "correo": "mfrios.correo.com" }, "errores": [ { "campo": "correo", "codigo": "FORMATO" } ] },
+    { "descripcion": "correo sin dominio", "cambios": { "correo": "mfrios@correo" }, "errores": [ { "campo": "correo", "codigo": "FORMATO" } ] },
+    { "descripcion": "correo solo espacios", "cambios": { "correo": "   " }, "errores": [ { "campo": "correo", "codigo": "REQUERIDO" } ] },
+    { "descripcion": "correo con BOM (U+FEFF) al inicio: no crea una identidad distinta", "cambios": { "correo": "\uFEFFbom@x.co" }, "errores": [ { "campo": "correo", "codigo": "FORMATO" } ] },
+    { "descripcion": "correo con BOM (U+FEFF) en medio", "cambios": { "correo": "a\uFEFFb@x.co" }, "errores": [ { "campo": "correo", "codigo": "FORMATO" } ] },
+
+    { "descripcion": "nombre vacío", "cambios": { "nombreCompleto": "  " }, "errores": [ { "campo": "nombreCompleto", "codigo": "REQUERIDO" } ] },
+    { "descripcion": "nombre de 121 caracteres", "cambios": { "nombreCompleto": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }, "errores": [ { "campo": "nombreCompleto", "codigo": "LONGITUD" } ] },
+    { "descripcion": "nombre con carácter de control U+0085 al final", "cambios": { "nombreCompleto": "María Fernanda Ríos Gómez\u0085" }, "errores": [ { "campo": "nombreCompleto", "codigo": "FORMATO" } ] },
+    { "descripcion": "nombre que es solo un BOM (U+FEFF)", "cambios": { "nombreCompleto": "\uFEFF" }, "errores": [ { "campo": "nombreCompleto", "codigo": "FORMATO" } ] },
+
+    { "descripcion": "finalidad CONTACTO ausente", "cambios": { "finalidades": { "CORREO": true } }, "errores": [ { "campo": "finalidades.CONTACTO", "codigo": "REQUERIDO" } ] },
+    { "descripcion": "finalidades ausentes", "cambios": { "finalidades": null }, "errores": [ { "campo": "finalidades.CONTACTO", "codigo": "REQUERIDO" }, { "campo": "finalidades.CORREO", "codigo": "REQUERIDO" } ] },
+
+    { "descripcion": "campaña vacía", "cambios": { "campana": "" }, "errores": [ { "campo": "campana", "codigo": "REQUERIDO" } ] },
+    { "descripcion": "campaña inexistente", "soloServidor": true, "cambios": { "campana": "NO-EXISTE" }, "errores": [ { "campo": "campana", "codigo": "NO_EXISTE" } ] },
+
+    { "descripcion": "varios errores a la vez: un error por campo", "cambios": { "celular": "315778120", "fechaNacimiento": "2008-12-20", "versionPolitica": "PT-2025-01" }, "errores": [ { "campo": "celular", "codigo": "FORMATO" }, { "campo": "fechaNacimiento", "codigo": "MENOR_DE_EDAD" }, { "campo": "versionPolitica", "codigo": "VERSION_NO_VIGENTE" } ] }
+  ]
+}

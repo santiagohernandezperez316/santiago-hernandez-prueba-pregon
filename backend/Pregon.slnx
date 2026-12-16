@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Pregon.Api/Pregon.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Pregon.Api.Tests/Pregon.Api.Tests.csproj" />
+  </Folder>
+</Solution>
