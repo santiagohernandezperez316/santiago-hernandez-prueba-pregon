@@ -395,14 +395,41 @@ Conteos de la última corrida de `./test.sh` (después de las correcciones poste
 11. Prueba más fuerte del foco al paginar (N-3): la API simulada responde al instante, así que la prueba no cubre el intervalo en que la página siguiente está cargando y los botones cambian de estado; agregar una demora a la simulación y comprobar el foco durante la carga.
 
 ## Uso de IA
-Usé Claude Code como agente de implementación; yo definí la arquitectura, aprobé o cambié cada decisión y dirigí revisiones independientes cuyos hallazgos corregí.
+Usé Claude Code como agente. Yo definí la arquitectura y el alcance, aprobé, cambié o rechacé cada propuesta y decidí cada corrección. Todo lo que sigue se puede contrastar con este registro, el código y las pruebas.
 
-- **En qué actividades:** escritura del código (SQL, API y interfaz), de las pruebas, de los escenarios de k6 y de los borradores de los documentos; y revisiones independientes del código y la documentación, hechas por agentes separados que no tenían el contexto de quien implementó.
-- **Qué acepté:** las decisiones de este registro (D-01 a D-35), cada una después de revisar sus alternativas; varias las cambié antes de aceptarlas.
-- **Qué corregí:** los hallazgos de las revisiones, listados en la sección siguiente. Entre ellos, errores del propio código generado: timeouts invertidos (cliente < API), la API conectada como superusuario, autenticación abierta si faltaba configuración, pruebas llamadas "casos 1 a 9" que el enunciado no define, un margen de 5 minutos en `recibida_en` que permitía anular una revocación, y documentación que afirmaba cosas que el código no hacía o latencias que no se habían medido.
-- **Qué descarté o dejé fuera:** N-5 y N-7 quedaron registrados en "Si tuviera más tiempo", sin implementar; lo que se dejó fuera del corte está en "Lo que dejé fuera y por qué".
-- **Cómo lo verifiqué antes de integrarlo:** `./test.sh` en verde antes de cada commit (xUnit con PostgreSQL real, Vitest, Playwright con axe y la prueba de humo contra la API real); `EXPLAIN ANALYZE` y k6 sobre 1,2 M de prospectos; GUIA-EXTENSION recorrida de principio a fin en una copia desechable; y cada documento contrastado con el código.
-- **Secretos:** no compartí secretos, credenciales ni datos personales reales con la IA. Ninguna contraseña está versionada: las de desarrollo viven en `.env` (ignorado por git, copia de `.env.example`) y las pruebas usan contraseñas aleatorias por corrida; los datos son los ficticios del enunciado.
+**Actividades en las que la usé**
+- Investigación de arquitecturas de referencia para el corte, antes de escribir código.
+- Plan inicial del corte.
+- Implementación: Claude Code como agente escribió SQL, API, interfaz, pruebas, escenarios de k6 y `test.sh`.
+- Borradores de README, DECISIONES, INCIDENTE, RIESGOS y GUIA-EXTENSION, que revisé y contrasté con el código.
+- Revisiones independientes simuladas: agentes separados, sin el contexto de quien implementó, revisaron código y documentos como lo haría un evaluador.
+
+**Resultados que acepté** (después de revisar sus alternativas): paginación keyset con índice parcial sobre los contactables (D-04, D-18); proyección `contacto_estado`/`contacto_en` mantenida por trigger sobre el historial (D-03); idempotencia en la misma transacción del registro (D-16); Dapper + Npgsql con SQL explícito (D-08).
+
+**Resultados que corregí** (yo o tras una revisión; detalle en "Correcciones posteriores a la entrega inicial"):
+- Timeouts invertidos (cliente más corto que la API): quedaron BD 2 s < API 5 s < cliente 8 s (D-11).
+- La API se conectaba como superusuario: roles `pregon_owner` y `pregon_app` de mínimo privilegio (D-02).
+- Autenticación abierta por defecto si faltaba configuración: fuera de Development la API no arranca (D-22).
+- La `Idempotency-Key` se reiniciaba al editar tras un fallo de red: se conserva hasta una respuesta definitiva (D-27).
+- `recibida_en` futura anulaba revocaciones; la primera corrección dejó una tolerancia de 5 min que seguía permitiéndolo: ahora la asigna la BD y no se acepta ninguna fecha futura (S-06, D-34).
+- Divergencia Unicode entre cliente y servidor (NFC, espacios e invisibles tratados distinto en .NET y JS): mismas reglas y vectores nuevos en ambas capas (D-13).
+- GUIA-EXTENSION desactualizada tras las correcciones: la recorrí completa en una copia desechable y la corregí.
+- Las horas de inicio y fin que la IA dedujo de las fechas de los commits no eran las reales: las corregí con mis propios registros.
+
+**Resultados que descarté**
+- Traducir el dominio al inglés: agregaba una capa de traducción (alias, `JsonPropertyName`, mapeos) contra un contrato en español (D-24).
+- Flowbite: su JS altera el DOM y el ARIA que ya verificaba con axe; usé solo clases de Tailwind (D-35).
+- FluentValidation: preferí un validador espejo escrito a mano en cada capa, con los mismos vectores (`casos-validacion.json`) (D-13).
+- EF Core: el SQL del keyset, el upsert y los triggers queda más claro y controlable a mano (D-01, D-08).
+
+**Cómo verifiqué antes de integrar**
+- `./test.sh` en verde antes de cada commit: xUnit + Testcontainers (PostgreSQL 16 real), Vitest, Playwright + axe en tres navegadores y la prueba de humo contra la API real.
+- Las pruebas nuevas de cada corrección las corrí también contra el commit anterior, para confirmar que fallaban con el bug.
+- `curl` y `psql` a mano con cada rol (`pregon_app`, `pregon_owner`).
+- `EXPLAIN (ANALYZE, BUFFERS)` del listado con 1,2 M prospectos y k6 para listado, registro y carga mixta (D-32).
+- Un clon limpio del repositorio siguiendo el README paso a paso.
+
+**Datos:** no compartí con la IA secretos, credenciales reales ni datos personales reales; los datos del enunciado son ficticios. Ninguna contraseña está versionada: las de desarrollo viven en `.env` (ignorado por git, copia de `.env.example`) y las pruebas usan contraseñas aleatorias por corrida.
 
 ## Historial consolidado
 El trabajo original se hizo en 59 commits entre las horas registradas (18:50 del 15 de diciembre a 01:59 del 16), más dos de documentación antes de publicar. Antes de publicar reorganicé el historial por funcionalidad para que fuera legible: cada archivo entra en su versión final, en el commit de su funcionalidad, y cada commit compila y pasa sus pruebas. Las fechas de los commits son las de esa reorganización. Conservo el historial original y lo comparto si lo piden; por eso la sección siguiente describe cada corrección sin citar commits.
