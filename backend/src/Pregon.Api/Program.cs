@@ -3,6 +3,8 @@ using Pregon.Api.Features.Prospectos.Registrar;
 using Pregon.Api.Infraestructura;
 
 var builder = WebApplication.CreateBuilder(args);
+if (builder.Environment.IsDevelopment())
+    builder.Configuration.AddArchivoEnv(builder.Environment.ContentRootPath);
 
 builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
 

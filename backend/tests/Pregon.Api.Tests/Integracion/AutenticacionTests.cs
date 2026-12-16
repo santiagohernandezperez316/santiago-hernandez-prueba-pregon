@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.IdentityModel.Tokens;
 
@@ -46,7 +46,7 @@ public sealed class AutenticacionTests(PostgresFixture postgres) : IntegracionBa
 
     [Fact]
     public Task Token_con_firma_invalida_responde_401() => AssertRechazado(GatewayDePrueba.Token(
-        llave: new SymmetricSecurityKey(Encoding.UTF8.GetBytes("otra-llave-distinta-de-al-menos-32-bytes"))));
+        llave: new SymmetricSecurityKey(RandomNumberGenerator.GetBytes(32))));
 
     [Fact]
     public Task Token_vencido_responde_401() => AssertRechazado(GatewayDePrueba.Token(expira: DateTime.UtcNow.AddMinutes(-5)));

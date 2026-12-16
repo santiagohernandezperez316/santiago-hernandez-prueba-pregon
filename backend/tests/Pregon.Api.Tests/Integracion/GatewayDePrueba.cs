@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using System.Text;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +13,7 @@ public static class GatewayDePrueba
     public const string Emisor = "https://gateway.pregon.test";
     public const string Audiencia = "pregon-api";
     public const string AsesorPorDefecto = "asesor-pruebas";
-    public static readonly SymmetricSecurityKey Llave = new(Encoding.UTF8.GetBytes("llave-de-prueba-de-al-menos-32-bytes!!"));
+    public static readonly SymmetricSecurityKey Llave = new(RandomNumberGenerator.GetBytes(32));
 
     public static void Configurar(IWebHostBuilder builder)
     {

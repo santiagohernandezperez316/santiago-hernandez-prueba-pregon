@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using DotNet.Testcontainers.Containers;
 using Npgsql;
 using Testcontainers.PostgreSql;
@@ -11,14 +12,18 @@ public sealed class PostgresFixture : IAsyncLifetime
     private const string Plantilla = "pregon_plantilla";
     public const string RolApp = "pregon_app";
     public const string RolOwner = "pregon_owner";
-    private const string ClaveApp = "pregon_app_test";
-    private const string ClaveOwner = "pregon_owner_test";
+    // Credenciales efímeras: se generan en cada corrida y mueren con el contenedor.
+    private static readonly string ClaveAdmin = ClaveEfimera();
+    private static readonly string ClaveApp = ClaveEfimera();
+    private static readonly string ClaveOwner = ClaveEfimera();
     private readonly SemaphoreSlim _crearBase = new(1, 1);
+
+    private static string ClaveEfimera() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
 
     private readonly PostgreSqlContainer _contenedor = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase(Plantilla)
         .WithUsername("postgres")
-        .WithPassword("postgres_test")
+        .WithPassword(ClaveAdmin)
         .WithEnvironment("PREGON_OWNER_PASSWORD", ClaveOwner)
         .WithEnvironment("PREGON_APP_PASSWORD", ClaveApp)
         .Build();

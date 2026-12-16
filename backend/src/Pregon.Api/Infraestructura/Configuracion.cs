@@ -36,9 +36,16 @@ public static class Configuracion
     {
         services.AddSingleton(sp =>
         {
-            var cadena = sp.GetRequiredService<IConfiguration>().GetConnectionString("Pregon")
-                ?? throw new InvalidOperationException("Falta ConnectionStrings:Pregon");
-            return NpgsqlDataSource.Create(cadena);
+            var configuracion = sp.GetRequiredService<IConfiguration>();
+            var cadena = new NpgsqlConnectionStringBuilder(configuracion.GetConnectionString("Pregon")
+                ?? throw new InvalidOperationException("Falta ConnectionStrings:Pregon"));
+            if (string.IsNullOrEmpty(cadena.Password))
+                cadena.Password = configuracion["PREGON_APP_PASSWORD"] is { Length: > 0 } clave
+                    ? clave
+                    : throw new InvalidOperationException(
+                        "Falta la contraseña de pregon_app: defina PREGON_APP_PASSWORD (en desarrollo, en .env: cp .env.example .env) " +
+                        "o inclúyala en ConnectionStrings__Pregon.");
+            return NpgsqlDataSource.Create(cadena.ConnectionString);
         });
         return services;
     }

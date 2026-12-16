@@ -2,6 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Credenciales de desarrollo: .env no se versiona; se crea desde .env.example si falta.
+[ -f .env ] || cp .env.example .env
+
 API_URL="http://localhost:5080"
 API_PID=""
 detener_api() { [ -n "$API_PID" ] && kill "$API_PID" 2>/dev/null || true; }

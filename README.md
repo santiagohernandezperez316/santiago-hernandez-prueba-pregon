@@ -14,6 +14,9 @@ Prueba técnica DS-FS-20261215-7lsp. El asesor registra a quien llama, con sus a
 ## Ejecutar
 
 ```bash
+# 0. Credenciales de desarrollo local (.env no se versiona; ./test.sh lo crea solo si falta)
+cp .env.example .env
+
 # 1. Base de datos (aplica db/schema.sql: roles, tablas, índices, triggers, permisos y seed del enunciado)
 docker compose up -d --wait db
 
@@ -36,7 +39,7 @@ En cualquier otro entorno (Production, Staging, …) exige estas variables y val
 |---|---|---|
 | `Auth__Authority` | `https://sso.pregon.example/realms/asesores` | Emisor del JWT; de ahí se descubren el emisor válido y el JWKS |
 | `Auth__Audience` | `pregon-api` | Audiencia que debe traer el token |
-| `ConnectionStrings__Pregon` | `Host=…;Username=pregon_app;Password=…` | Conexión con el rol de la aplicación |
+| `ConnectionStrings__Pregon` y `PREGON_APP_PASSWORD` | `Host=…;Username=pregon_app` y la contraseña desde el gestor de secretos | Conexión con el rol de la aplicación; si la cadena no trae `Password`, la API usa `PREGON_APP_PASSWORD` y, si tampoco está, no arranca |
 
 Si faltan, la API no arranca y el error es este:
 
@@ -52,13 +55,13 @@ Para reiniciar la base desde cero (p. ej. tras cambiar `db/schema.sql`): `docker
 
 ### Roles de la base de datos
 
-`db/schema.sql` crea dos roles (las contraseñas las lee de las variables de entorno del contenedor; `docker-compose.yml` trae valores de desarrollo que se pueden sobreescribir):
+`db/schema.sql` crea dos roles. Ninguna contraseña está versionada: `docker-compose.yml` las toma de `.env` (copia de `.env.example`, ignorado por git) y se detiene con `Falta POSTGRES_PASSWORD - cp .env.example .env` si no existe. La API lee `PREGON_APP_PASSWORD` del mismo `.env`, que carga **solo en Development** (busca `.env` desde su carpeta hacia arriba; las variables de entorno ya definidas tienen prioridad). Las pruebas de integración no usan `.env`: Testcontainers crea un contenedor con contraseñas aleatorias en cada corrida.
 
 | Rol | Para qué | Variable | Cadena de conexión de desarrollo |
 |---|---|---|---|
-| `postgres` | Superusuario de arranque: solo lo usa el contenedor para ejecutar `schema.sql` | `POSTGRES_PASSWORD` (`postgres_dev`) | — |
-| `pregon_owner` | Dueño del esquema; corre `schema.sql`, `volumen.sql` y las tareas de administración. **No lo usa la aplicación** | `PREGON_OWNER_PASSWORD` (`pregon_owner_dev`) | `Host=localhost;Port=5432;Database=pregon;Username=pregon_owner;Password=pregon_owner_dev` |
-| `pregon_app` | La API. No es superusuario ni dueño de nada: `SELECT` en `campana` y `politica`; `SELECT` e `INSERT` en `autorizacion` (sin la columna `recibida_en`, que asigna la BD); `SELECT` y `INSERT`/`UPDATE` solo de las columnas de datos de `prospecto` (no de `contacto_estado`/`contacto_en`); `SELECT, INSERT, UPDATE` en `idempotencia`; `USAGE` solo en `prospecto_id_seq`. Sin `DELETE` ni `TRUNCATE` en ninguna tabla | `PREGON_APP_PASSWORD` (`pregon_app_dev`) | `ConnectionStrings__Pregon` (por defecto, la de `appsettings.json`) |
+| `postgres` | Superusuario de arranque: solo lo usa el contenedor para ejecutar `schema.sql` | `POSTGRES_PASSWORD` | — |
+| `pregon_owner` | Dueño del esquema; corre `schema.sql`, `volumen.sql` y las tareas de administración. **No lo usa la aplicación** | `PREGON_OWNER_PASSWORD` | `Host=localhost;Port=5432;Database=pregon;Username=pregon_owner;Password=<PREGON_OWNER_PASSWORD de .env>` |
+| `pregon_app` | La API. No es superusuario ni dueño de nada: `SELECT` en `campana` y `politica`; `SELECT` e `INSERT` en `autorizacion` (sin la columna `recibida_en`, que asigna la BD); `SELECT` y `INSERT`/`UPDATE` solo de las columnas de datos de `prospecto` (no de `contacto_estado`/`contacto_en`); `SELECT, INSERT, UPDATE` en `idempotencia`; `USAGE` solo en `prospecto_id_seq`. Sin `DELETE` ni `TRUNCATE` en ninguna tabla | `PREGON_APP_PASSWORD` | `ConnectionStrings__Pregon` (por defecto, la de `appsettings.json`, sin contraseña) + `PREGON_APP_PASSWORD` |
 
 Si falta alguna de las dos variables, `schema.sql` se detiene con `ERROR: Falta la variable de entorno PREGON_…_PASSWORD`.
 
@@ -68,7 +71,7 @@ Si falta alguna de las dos variables, `schema.sql` se detiene con `ERROR: Falta 
 ./test.sh
 ```
 
-Requiere Docker en ejecución, los puertos 5080 y 5173 libres y que no exista otro contenedor llamado `pregon-db` (p. ej. de otra copia del repositorio: `docker compose down -v` en esa copia). En orden:
+Si no existe `.env`, lo crea desde `.env.example`. Requiere Docker en ejecución, los puertos 5080 y 5173 libres y que no exista otro contenedor llamado `pregon-db` (p. ej. de otra copia del repositorio: `docker compose down -v` en esa copia). En orden:
 
 | Etapa | Qué corre |
 |---|---|
@@ -91,7 +94,7 @@ backend/                          .NET 10 (dotnet test backend/Pregon.slnx)
     Features/Prospectos/Registrar/           POST /api/v1/prospectos
     Features/Prospectos/ListarContactables/  GET  /api/v1/campanas/{campana}/prospectos
     Dominio/                      Reglas puras: edad, normalización, enmascarado, hora Colombia
-    Infraestructura/              Conexión, encabezados de respuesta, manejo de errores, presupuesto de tiempo, autenticación
+    Infraestructura/              Conexión, carga de .env en Development, encabezados de respuesta, manejo de errores, presupuesto de tiempo, autenticación
   tests/Pregon.Api.Tests/         Dominio/ (unitarias) e Integracion/ (Testcontainers)
 frontend/                         React + Vite + TypeScript (npm --prefix frontend test)
   src/
@@ -107,7 +110,8 @@ db/
   reconciliacion.sql              Discrepancias entre la proyección de contacto y el historial (como pregon_owner)
 perf/                             k6: comun.js (operaciones), listado.js, registro.js y mixto.js
 casos-validacion.json             Vectores de validación compartidos por xUnit y Vitest
-docker-compose.yml                PostgreSQL 16 para desarrollo
+docker-compose.yml                PostgreSQL 16 para desarrollo (contraseñas desde .env)
+.env.example                      Credenciales de ejemplo para desarrollo local (cp .env.example .env; .env no se versiona)
 test.sh                           Todas las pruebas con un solo comando
 ```
 
@@ -182,7 +186,8 @@ Todas las respuestas, incluidos los errores, llevan `Cache-Control: no-store` y 
 
 | Clave | Valor por defecto | Para qué |
 |---|---|---|
-| `ConnectionStrings:Pregon` | localhost:5432, pool 20, espera de conexión y de comando de 2 s | BD |
+| `ConnectionStrings:Pregon` | localhost:5432, usuario `pregon_app`, pool 20, espera de conexión y de comando de 2 s; sin contraseña | BD |
+| `PREGON_APP_PASSWORD` | ninguno (en desarrollo, de `.env`) | Contraseña de `pregon_app` cuando la cadena no la trae; sin ella la API no arranca |
 | `Api:PresupuestoSegundos` | `5` | Tiempo máximo de una petición; al agotarse responde 504 `TIEMPO_AGOTADO` y cancela lo que esté en curso en la BD |
 | `Politica:VersionVigente` | `PT-2026-03` | Versión vigente de la política. Debe existir en la tabla `politica`: si no, la API no arranca (D-36) |
 | `Auth:Authority` / `Auth:Audience` | vacíos (solo válidos en Development) | Validación del JWT del gateway contra su JWKS; obligatorios fuera de Development (ver "Autenticación y entornos") |

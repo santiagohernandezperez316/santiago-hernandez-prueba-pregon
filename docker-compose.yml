@@ -6,9 +6,9 @@ services:
     environment:
       POSTGRES_DB: pregon
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_dev}
-      PREGON_OWNER_PASSWORD: ${PREGON_OWNER_PASSWORD:-pregon_owner_dev}
-      PREGON_APP_PASSWORD: ${PREGON_APP_PASSWORD:-pregon_app_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD - cp .env.example .env}
+      PREGON_OWNER_PASSWORD: ${PREGON_OWNER_PASSWORD:?Falta PREGON_OWNER_PASSWORD - cp .env.example .env}
+      PREGON_APP_PASSWORD: ${PREGON_APP_PASSWORD:?Falta PREGON_APP_PASSWORD - cp .env.example .env}
       TZ: UTC
     ports:
       - "5432:5432"
