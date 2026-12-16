@@ -9,6 +9,7 @@ builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.Configure<PoliticaOptions>(builder.Configuration.GetSection(PoliticaOptions.Seccion));
 builder.Services.AddPersistencia();
+builder.Services.AddHostedService<VerificacionPolitica>();
 builder.Services.AddPresupuestoApi(builder.Configuration);
 builder.Services.AddAutenticacionGateway(builder.Configuration, builder.Environment);
 builder.Services.AddScoped<RegistrarHandler>();

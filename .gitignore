@@ -21,7 +21,9 @@ Thumbs.db
 appsettings.*.local.json
 .claude/settings.local.json
 
-perf/resultados/
+perf/resultados/*
+!perf/resultados/caliente-*.json
+!perf/resultados/frio-*.json
 
 ENUNCIADO.md
 .smoke/

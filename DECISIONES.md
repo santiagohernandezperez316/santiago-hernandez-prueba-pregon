@@ -337,13 +337,22 @@ La reclutadora indicó que el plazo era de entrega; la versión inicial quedó a
 - **Consecuencias y trade-offs:** una dependencia de desarrollo más (`tailwindcss`, `@tailwindcss/vite`); las clases largas en el JSX son menos legibles que un selector con nombre. Contrastes: texto `slate-900`/`slate-600` y error `red-700` sobre blanco y sobre `red-50`, ≥ 4,5:1 (axe en 0 violaciones en los tres navegadores); bordes `slate-500` y foco `blue-700`, ≥ 3:1. Las casillas deshabilitadas durante un fallo de red usan el estilo nativo del navegador, que muestra la marca en gris claro; el texto de su etiqueta conserva el contraste.
 - **Dónde se ve:** `frontend/vite.config.ts`, `frontend/src/index.css`, `frontend/src/estilos.ts`, `frontend/src/**/*.tsx` (solo `className`).
 
+### D-36 La API no arranca si la versión vigente de la política no existe en la tabla `politica`
+- **Tema:** operación | datos
+- **Contexto:** La versión vigente vive en dos lugares: `Politica:VersionVigente` (con la que se valida la solicitud) y la tabla `politica` (FK de `autorizacion.version_politica`). Si se configura una versión que aún no está en la tabla, cada registro válido falla en la FK con 500; el cliente lo trata como reintentable y el formulario queda bloqueado en "pendiente" (D-27). Agregado después de una auditoría posterior a la entrega.
+- **Alternativas consideradas:** (a) Validar contra la tabla en cada registro: una consulta más por registro y un error de configuración que llega al asesor como 422. (b) Leer la versión vigente solo de la tabla (columna `vigente`): una sola fuente, pero cambia el esquema y el contrato de despliegue de la interfaz (R-08). (c) Comprobarlo una vez al arrancar (`IHostedService`) y no arrancar si falta.
+- **Decisión:** (c). `VerificacionPolitica` consulta `politica` al iniciar el host; si la versión no existe, la API no arranca y el mensaje dice qué hacer (cargar la versión y después cambiar la configuración).
+- **Por qué:** es un error de configuración, no de datos del titular: debe detener el despliegue, no llegar a la pantalla del asesor.
+- **Consecuencias y trade-offs:** la API necesita la BD disponible para arrancar (`test.sh` y el README ya levantan la BD antes). Un cambio de versión exige este orden: insertar la versión en `politica` y luego desplegar la configuración.
+- **Dónde se ve:** `Infraestructura/Configuracion.cs` (`VerificacionPolitica`), `Program.cs`, prueba `La_API_no_arranca_si_la_version_vigente_no_existe_en_la_tabla_politica`.
+
 ## Qué probé, qué no y por qué
 
 Conteos de la última corrida de `./test.sh` (después de las correcciones posteriores a la entrega inicial).
 
 | Qué | Cómo | Resultado |
 |---|---|---|
-| Reglas de negocio del servidor (casos de prueba derivados del enunciado: las tres solicitudes de ejemplo, re-registro, versión de la política, historial append-only, revocaciones de otro sistema, keyset y enmascarado; además idempotencia, concurrencia, 409, 400/415 con errores por campo, 404, 500 controlado, timeouts y cancelación, privilegios de la BD, autenticación, anomalías y reconciliación) | xUnit + Testcontainers (PostgreSQL 16 real, `db/schema.sql`; la API de pruebas se conecta como `pregon_app` y con un JWT válido) | 194 pruebas en verde |
+| Reglas de negocio del servidor (casos de prueba derivados del enunciado: las tres solicitudes de ejemplo, re-registro, versión de la política, historial append-only, revocaciones de otro sistema, keyset y enmascarado; además idempotencia, concurrencia, 409, 400/415 con errores por campo, 404, 500 controlado, timeouts y cancelación, privilegios de la BD, autenticación, anomalías y reconciliación) | xUnit + Testcontainers (PostgreSQL 16 real, `db/schema.sql`; la API de pruebas se conecta como `pregon_app` y con un JWT válido) | 195 pruebas en verde |
 | Validación coherente en ambas capas | Los mismos 39 vectores de `casos-validacion.json` en xUnit (validador y HTTP) y en Vitest, más la consistencia de la versión vigente entre `appsettings.json`, los vectores y `config.ts` | En verde en ambas |
 | Interfaz: validación, 422 por campo, red inestable (misma clave, bloqueo de la edición ante una respuesta ambigua), limpieza tras éxito, sin almacenamiento, paginación | Vitest + Testing Library | 64 pruebas en verde |
 | Accesibilidad WCAG 2.2 AA y teclado | Playwright + axe en Chromium, Firefox y Edge, 3 estados de la pantalla (inicial, errores de validación, registro pendiente tras un fallo de red) + orden de tabulación + foco al paginar con teclado | 18 pruebas en verde, 0 violaciones |

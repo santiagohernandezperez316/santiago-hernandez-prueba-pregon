@@ -184,7 +184,7 @@ Todas las respuestas, incluidos los errores, llevan `Cache-Control: no-store` y 
 |---|---|---|
 | `ConnectionStrings:Pregon` | localhost:5432, pool 20, espera de conexión y de comando de 2 s | BD |
 | `Api:PresupuestoSegundos` | `5` | Tiempo máximo de una petición; al agotarse responde 504 `TIEMPO_AGOTADO` y cancela lo que esté en curso en la BD |
-| `Politica:VersionVigente` | `PT-2026-03` | Versión vigente de la política |
+| `Politica:VersionVigente` | `PT-2026-03` | Versión vigente de la política. Debe existir en la tabla `politica`: si no, la API no arranca (D-36) |
 | `Auth:Authority` / `Auth:Audience` | vacíos (solo válidos en Development) | Validación del JWT del gateway contra su JWKS; obligatorios fuera de Development (ver "Autenticación y entornos") |
 
 ## Manifestaciones fuera de orden y reconciliación
@@ -304,4 +304,4 @@ Checks al 100 % en todos los escenarios (status esperado, `Cache-Control: no-sto
 - En el registro aislado, el p99 (~410 ms) y el máximo son mucho mayores que en el mixto (~39 ms). Lo atribuyo, **sin haberlo aislado**, a la ráfaga inicial: los 140 usuarios arrancan a la vez contra un pool que todavía tiene que abrir sus 20 conexiones; en el mixto el pool ya venía caliente de la corrida anterior. Aun así el p95 queda en ~24 ms.
 - Los re-registros (upsert sobre filas existentes, con su bloqueo de fila y el trigger de proyección) cuestan ~1–2 ms más que los nuevos.
 
-Los resultados en JSON quedan en `perf/resultados/` (ignorado por git).
+Los resúmenes de k6 (`--summary-export`) de las corridas de esta tabla están versionados en `perf/resultados/`: `caliente-listado.json`, `frio-listado.json`, `caliente-registro.json` y `caliente-mixto.json`. Las corridas nuevas que se escriban ahí con otro nombre quedan ignoradas por git.

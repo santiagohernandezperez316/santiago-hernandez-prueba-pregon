@@ -202,10 +202,12 @@ public sealed class RegistrarTests(PostgresFixture postgres) : IntegracionBase(p
         var primera = await Registrar(Maria("nuevo@correo.com"), clave);
         Assert.Equal(HttpStatusCode.Created, primera.StatusCode);
 
+        var siguiente = Politica.Vigente + "-SIGUIENTE";
+        await EjecutarAsync("INSERT INTO politica (version, texto_corto) VALUES (@siguiente, @siguiente)", new { siguiente });
         await using var fabrica = CrearFabrica("Testing", b =>
         {
             GatewayDePrueba.Configurar(b);
-            b.UseSetting("Politica:VersionVigente", Politica.Vigente + "-SIGUIENTE");
+            b.UseSetting("Politica:VersionVigente", siguiente);
         });
         using var cliente = fabrica.CreateClient();
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GatewayDePrueba.Token());

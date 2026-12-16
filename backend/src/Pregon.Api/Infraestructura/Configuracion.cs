@@ -1,3 +1,5 @@
+using Dapper;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Pregon.Api.Infraestructura;
@@ -6,6 +8,26 @@ public sealed class PoliticaOptions
 {
     public const string Seccion = "Politica";
     public string VersionVigente { get; set; } = "";
+}
+
+public sealed class VerificacionPolitica(NpgsqlDataSource db, IOptions<PoliticaOptions> politica) : IHostedService
+{
+    public async Task StartAsync(CancellationToken ct)
+    {
+        var version = politica.Value.VersionVigente;
+        if (string.IsNullOrWhiteSpace(version))
+            throw new InvalidOperationException($"La API no arranca sin {PoliticaOptions.Seccion}:VersionVigente.");
+
+        await using var conexion = await db.OpenConnectionAsync(ct);
+        var existe = await conexion.ExecuteScalarAsync<bool>(new CommandDefinition(
+            "SELECT EXISTS (SELECT 1 FROM politica WHERE version = @version)", new { version }, cancellationToken: ct));
+        if (!existe)
+            throw new InvalidOperationException(
+                $"La API no arranca: la versión vigente de la política ({version}) no existe en la tabla politica. " +
+                "Cargue primero la versión en la BD y después cambie Politica:VersionVigente.");
+    }
+
+    public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
 public static class Configuracion

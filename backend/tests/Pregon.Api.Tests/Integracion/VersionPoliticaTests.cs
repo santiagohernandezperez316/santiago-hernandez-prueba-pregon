@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Hosting;
 using Pregon.Api.Tests.Dominio;
 
 namespace Pregon.Api.Tests.Integracion;
@@ -20,5 +21,19 @@ public sealed class VersionPoliticaTests(PostgresFixture postgres) : Integracion
 
         Assert.NotNull(texto);
         Assert.EndsWith(Politica.Vigente, texto);
+    }
+
+    [Fact]
+    public void La_API_no_arranca_si_la_version_vigente_no_existe_en_la_tabla_politica()
+    {
+        using var fabrica = CrearFabrica("Testing", b =>
+        {
+            GatewayDePrueba.Configurar(b);
+            b.UseSetting("Politica:VersionVigente", "PT-NO-EXISTE");
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(() => fabrica.CreateClient());
+        Assert.Contains("PT-NO-EXISTE", error.Message);
+        Assert.Contains("tabla politica", error.Message);
     }
 }
